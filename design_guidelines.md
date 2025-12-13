@@ -1,183 +1,140 @@
-# Design Guidelines for dewdew-hub
+# Design Guidelines: dewdew-hub
 
 ## Design Approach
 
-**Reference-Based Approach**: Draw inspiration from Linear (clean typography, generous spacing), Stripe (premium minimalism, confident layouts), and Vercel (modern SaaS aesthetics, smooth transitions). This hub requires a sophisticated, professional aesthetic that elevates each business model while maintaining cohesive brand identity.
+**Reference-Based Strategy**: Drawing inspiration from premium portfolio hubs like Behance, agency showcases like Vercel, and product launchers like Product Hunt. The design emphasizes visual storytelling, smooth transitions, and premium polish befitting a multi-venture showcase hub.
 
-**Core Design Principles**:
-- Premium sophistication with breathing room
-- Confident, bold presentation of each venture
-- Seamless transitions that feel intentional, not jarring
-- Information hierarchy that guides discovery
-- Consistency across all 6 business models while allowing individual character
-
----
+**Core Principles**:
+- **Visual Hierarchy**: Bold typography and generous whitespace guide attention
+- **Modular Flexibility**: Each of 6 business models can have distinct personality while maintaining cohesive system
+- **Premium Polish**: Subtle shadows, smooth transitions, refined details
+- **Clarity First**: Despite rotation feature, navigation must always be obvious
 
 ## Typography System
 
 **Font Stack**: 
-- Primary: Inter (via Google Fonts CDN) - clean, modern, excellent readability
-- Monospace: JetBrains Mono (for admin/technical elements)
+- Primary: Inter (Google Fonts) - for UI, body text, navigation
+- Display: Cal Sans or Lexend (Google Fonts) - for hero headlines, large impact text
 
-**Type Scale**:
-- Hero Headlines: text-6xl md:text-7xl lg:text-8xl, font-bold, tracking-tight
-- Section Titles: text-4xl md:text-5xl, font-bold
-- Subsection Headers: text-2xl md:text-3xl, font-semibold
-- Body Large: text-lg md:text-xl, leading-relaxed
-- Body: text-base, leading-relaxed
-- Small/Meta: text-sm, tracking-wide, uppercase for labels
-
-**Hierarchy Rules**:
-- Maximum 2 weights per page (regular 400, bold 700)
-- Consistent line-height: 1.5 for body, 1.2 for headings
-- Letter spacing: tight for large headings, wide for small uppercase labels
-
----
+**Hierarchy**:
+- Hero Headlines: text-5xl md:text-7xl, font-bold, tracking-tight
+- Section Headings: text-3xl md:text-4xl, font-semibold
+- Subsection Headings: text-xl md:text-2xl, font-medium
+- Body Text: text-base md:text-lg, leading-relaxed
+- Small Text/Labels: text-sm, font-medium, uppercase tracking-wide
 
 ## Layout System
 
-**Spacing Primitives**: Use Tailwind units of **4, 6, 8, 12, 16, 24, 32** consistently
-- Component padding: p-6 (mobile), p-8 (tablet), p-12 (desktop)
-- Section spacing: py-16 md:py-24 lg:py-32
-- Card gaps: gap-6 (mobile), gap-8 (desktop)
-- Element spacing: space-y-4 for tight groups, space-y-8 for sections
+**Spacing Primitives**: Use Tailwind units of 4, 8, 12, 16, 24 consistently
+- Component padding: p-4, p-8
+- Section spacing: py-12 md:py-24
+- Grid gaps: gap-4, gap-8, gap-12
+- Container max-width: max-w-7xl with px-4 md:px-8
 
-**Grid System**:
-- Main container: max-w-7xl mx-auto px-4 md:px-6 lg:px-8
-- Content containers: max-w-4xl for text-heavy content
-- Feature grids: grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8
-
-**Responsive Breakpoints**:
-- Mobile-first approach
-- Tablet: md (768px) - 2 columns for features
-- Desktop: lg (1024px) - 3-4 columns, expanded spacing
-- Wide: xl (1280px) - maximum content width
-
----
+**Responsive Grid**:
+- Mobile: Single column, stack all elements
+- Tablet: grid-cols-2 for features/cards
+- Desktop: grid-cols-3 for project showcases, grid-cols-2 for split content
 
 ## Component Library
 
-### Home Page - Rotation Showcase
-**Hero Carousel Section**:
-- Full viewport height (min-h-screen) with centered content
-- Large hero image background with gradient overlay
-- Centered content: Title + Summary + CTA
-- Controls positioned bottom-center: Prev/Next arrows, dot navigation, auto-play toggle
-- Smooth fade transitions (300ms) between business models
-- Progress indicator showing rotation countdown
-
-**Navigation Controls**:
-- Circular buttons with backdrop-blur-md background
-- Dot indicators (h-2 w-2 rounded-full) with active state scaling
-- Auto-play toggle with icon (Play/Pause from lucide-react)
-
-### Individual Landing Pages
-**Hero Section**:
-- Height: min-h-[80vh]
-- Layout: Two-column on desktop (60/40 split), stacked mobile
-- Left: Headline, summary (2-3 sentences), primary CTA, secondary link
-- Right: Hero image with rounded-2xl, subtle shadow-2xl
-- Background: Subtle gradient or solid tone
-
-**Value Propositions Section**:
-- Grid: 3 columns desktop, 1 column mobile
-- Each card: Icon (h-12 w-12), title, description
-- Cards: Bordered or subtle background, rounded-xl, p-6
-
-**Gallery Section**:
-- Masonry-style grid or horizontal scroll on mobile
-- Images: aspect-video, rounded-lg, shadow-lg
-- Hover: subtle scale transform (scale-105)
-
-**FAQ Section**:
-- Accordion pattern using shadcn/ui Accordion
-- Max-width: max-w-3xl mx-auto
-- Clean dividers, generous padding
-
-**CTA Section**:
-- Background: Contrasting from main page
-- Centered content: Headline + CTA buttons
-- Linked projects displayed as cards with external link icons
-
-### Admin Dashboard
-**Layout**:
-- Sidebar navigation (fixed, w-64) with logo, main sections
-- Main content: p-8, max-w-full
-- Tables: shadcn/ui Table component, alternating row backgrounds
-- Forms: Two-column layout on desktop, single column mobile
-
-**CRUD Components**:
-- List view: Table with action buttons (Edit/Delete/Toggle)
-- Edit forms: Card-based layout, clear field labels, inline validation
-- Drag-and-drop reordering: Visual indicators, smooth transitions
-- Image uploads: Preview thumbnails, drag-drop zone
-
-**Admin Typography**: 
-- Utilitarian and clear
-- Form labels: text-sm font-medium
-- Headings: text-2xl font-bold
-- Table headers: text-xs uppercase tracking-wide
-
----
-
-## Navigation & Footer
-
-**Main Navigation** (Public):
-- Fixed header: backdrop-blur-md, border-b
-- Logo left, navigation center, CTA right
+### Navigation
+- Sticky header with backdrop-blur-md
+- Logo (left), navigation links (center), Admin/Login button (right)
 - Mobile: Hamburger menu with slide-in drawer
+- Height: h-16, with shadow-sm on scroll
 
-**Footer**:
-- Three-column grid (desktop), stacked (mobile)
-- Columns: About/Links, Projects, Contact/Social
-- Social icons from lucide-react (h-5 w-5)
-- Copyright and legal links at bottom
+### Hero Sections (Home Rotation + Individual Landings)
+- Full viewport hero (min-h-screen) with large hero image as background
+- Large headline + subheadline + CTA button layout
+- For rotating home: Cards overlay with frosted glass effect (backdrop-blur-lg, bg-white/10)
+- Rotation controls: Dot navigation (bottom center), prev/next arrows (sides), auto-play toggle (top-right corner)
+- CTA buttons on images: Use backdrop-blur-md with bg-white/20 treatment
 
----
+### Feature Cards (3-5 Value Propositions)
+- Grid layout: grid-cols-1 md:grid-cols-3
+- Each card: p-8, rounded-2xl, border border-gray-200, hover:shadow-xl transition
+- Icon (top) + Heading + Description structure
+- Icons from Lucide React, size-8
 
-## Animations & Interactions
+### Gallery/Screenshot Showcase
+- Masonry-style grid OR horizontal scrolling carousel
+- Images: rounded-xl, shadow-lg
+- Lightbox interaction on click
 
-**Use Sparingly**:
-- Hero carousel transitions: Fade with 300ms duration
-- Card hover: Subtle lift (translate-y-1) + shadow increase
-- CTA buttons: Standard button hover states only
-- Page transitions: None (instant navigation)
-- Loading states: Skeleton components from shadcn/ui
+### FAQ Section
+- Accordion pattern using shadcn Accordion component
+- Questions: font-medium text-lg
+- Answers: text-gray-600 leading-relaxed
 
-**Forbidden**:
-- Scroll-triggered animations
-- Parallax effects
-- Auto-playing videos
-- Excessive motion
+### CTA Sections
+- Prominent, centered layout with py-16 md:py-24
+- Large heading + supporting text + button(s)
+- Can include background patterns or subtle gradients
 
----
+### Admin Interface
+- Clean, data-dense dashboard aesthetic
+- Left sidebar navigation (Landings, Projects, Feedback, Announcements, Settings)
+- Table views for lists with action buttons
+- Forms: Two-column layout on desktop, single on mobile
+- Status badges for active/inactive states
+- Drag handles for reordering (rotation order)
 
-## Images
+### Buttons
+- Primary: Filled, rounded-lg, px-6 py-3, font-medium
+- Secondary: Outlined with border-2
+- Ghost: Transparent with hover background
+- All buttons: Implement own hover/active states
+- Buttons on images: backdrop-blur-md bg-white/20 (no custom hover states)
+
+### Forms
+- Labels: text-sm font-medium mb-2
+- Inputs: border rounded-lg p-3, focus:ring-2
+- Spacing between fields: space-y-6
+
+## Rotation & Transition System
+
+**Auto-Rotation Behavior**:
+- Smooth fade transitions (duration-700)
+- Progress indicator showing time until next rotation
+- Pause on user interaction (hover or manual control)
+- Resume with visible auto-play toggle button
+
+**Manual Controls**:
+- Arrow buttons: Absolute positioned, size-12, rounded-full with backdrop-blur
+- Dot navigation: Flex row with gap-2, active dot is larger/distinct
+- Auto toggle: Top-right, small pill button with play/pause icon
+
+## Image Strategy
 
 **Required Images**:
-1. **Hero backgrounds** (6 images): One for each business model on home carousel - abstract, modern, high-quality (1920x1080)
-2. **Landing hero images** (6 images): Representative visuals for each business model (1200x800)
-3. **Gallery images** (3-4 per landing): Screenshots, product shots, or contextual imagery
-4. **Logo**: Wordmark or symbol, SVG format
+1. **Hero Background (Home)**: Large, high-quality abstract/tech background for main rotating showcase (1920x1080)
+2. **Landing Hero Images (6)**: Distinct hero images for each of the 6 business models - each should reflect the business personality (1920x1080 each)
+3. **Feature/Value Icons**: Use Lucide icons, no custom images needed
+4. **Gallery/Screenshots**: Each landing needs 3-5 product screenshots or relevant imagery (variable sizes, typically 1200x800)
+5. **Admin Dashboard**: No specific images needed, uses tables and forms
 
 **Image Treatment**:
-- Hero backgrounds: Gradient overlay (opacity-60) for text readability
-- Landing images: Rounded corners (rounded-2xl), subtle shadows
-- Gallery: Consistent aspect ratios (16:9 or 4:3)
-- Optimized formats (WebP preferred)
+- All images: rounded-xl or rounded-2xl
+- Hero images: Cover entire section with overlay gradient for text legibility
+- Gallery images: Object-cover with consistent aspect ratios
 
----
+## Admin-Specific Design
 
-## Accessibility & Polish
+- Clean, minimal sidebar with icon + label navigation
+- Data tables: Striped rows, hover states, inline action buttons
+- Forms: Clear labels, validation states (green/red borders)
+- File upload: Drag-drop zone with preview
+- Toast notifications for success/error states
+- Confirm dialogs for destructive actions
 
-- Color contrast: Minimum WCAG AA (4.5:1 for text)
-- Focus states: Prominent ring with offset (ring-2 ring-offset-2)
-- Keyboard navigation: All interactive elements accessible via Tab
-- Form validation: Inline errors with clear messaging
-- Loading states: Skeleton loaders, never blank screens
-- Empty states: Helpful messaging with action prompts
-- Error states: Clear error messages with recovery options
+## Accessibility & Responsive Design
 
----
+- All interactive elements: min h-11 touch targets
+- Focus states: ring-2 ring-offset-2
+- Color contrast: Minimum WCAG AA compliance
+- Mobile: Stack all grids to single column
+- Tablet: Two-column layouts
+- Desktop: Full multi-column with sidebars
 
-This design system prioritizes premium aesthetics with operational clarity. The home rotation experience should feel like a curated showcase, while individual landings provide depth. The admin panel maintains professionalism without sacrificing usability.
+This system creates a premium, flexible hub that showcases each business venture with polish while maintaining operational simplicity through the admin interface.
