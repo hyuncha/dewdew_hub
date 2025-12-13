@@ -1,0 +1,251 @@
+프로젝트명: dewdew-hub
+목표: dewdew.com 메인 도메인에서 6개 사업 모델을 소개하는 “최상위 허브(Hub)”를 운영한다. 허브는 각 사업 모델별 랜딩(예: ktown.dewdew.com 또는 dewdew.com/ktown)을 제공하며, 첫 랜딩 페이지에서 30초마다 다른 랜딩으로 자동 전환(로드)되도록 한다. 관리자는 Admin 페이지에서 랜딩/콘텐츠/이미지/연결된 하위 프로젝트 링크를 CRUD로 관리한다. DB는 빠르고 단순한 SQLite를 사용한다.
+핵심 컨셉: “독립되지만 연관된 프로젝트”들을 한 곳에서 관리 감독 운영할 수 있는 최상위 레벨 사이트.
+
+0) 반드시 지켜야 할 원칙(아주 중요)
+
+단순/직관/빠름: 처음에는 복잡한 기능(결제/채팅/고급 분석) 제외하고, “콘텐츠 운영 + 프로젝트 허브”에 집중한다.
+
+디자인 변경 용이: Tailwind + shadcn/ui 기반, 그리고 디자인 토큰(CSS 변수) + Wrapper 컴포넌트 레이어를 둬서 추후 리브랜딩이 쉽도록 한다.
+
+운영 가능: Admin에서 랜딩 CRUD(텍스트/이미지/노출/순서/서브도메인)를 바로 변경하고 즉시 반영된다.
+
+서브도메인 전략: 개발 단계에서는 path 기반(dewdew.com/ktown)으로 완전히 동작하게 만들고, 운영 단계에서는 host 기반(ktown.dewdew.com)으로도 동일 콘텐츠를 제공하도록 설계한다(둘 다 지원).
+
+로테이션 UX: 자동 전환은 “첫 랜딩(홈 히어로)”에서만 수행하고, 사용자가 “탭/메뉴/스와이프/버튼”으로 수동 탐색을 시작하면 자동 전환을 멈추며, 다시 ‘자동 재생’ 토글로 켜고 끌 수 있게 한다.
+
+1) 기술 스택(고정)
+
+Next.js (App Router) + TypeScript
+
+TailwindCSS
+
+shadcn/ui + lucide-react
+
+SQLite (초기 빠른 DB) + Prisma ORM
+
+이미지 업로드: 초기에는 로컬 디렉토리 저장(추후 S3/R2로 쉽게 분리 가능하도록 URL만 DB 저장)
+
+인증: Admin만 필요하므로 간단한 Credentials 로그인(NextAuth/Auth.js 또는 자체 세션 중 택1)
+
+요구: /admin은 로그인 필수, role=admin만 접근 가능
+
+2) 기능 요구사항(핵심 기능 vs 추가 기능)
+✅ 핵심 기능 (MVP)
+
+A. 퍼블릭(방문자)
+
+메인 홈 dewdew.com/
+
+6개 사업 모델을 “카드/슬라이드” 형태로 소개
+
+30초마다 다른 랜딩으로 자동 전환(부드러운 전환 애니메이션 포함)
+
+수동 컨트롤: 다음/이전, 도트 네비게이션, 자동재생 on/off
+
+CTA 버튼: “자세히 보기” → 해당 랜딩으로 이동
+
+사업 랜딩 페이지 /(slug) 또는 서브도메인 기반
+
+예: dewdew.com/ktown, dewdew.com/comcleaners, dewdew.com/music
+
+Host 헤더가 ktown.dewdew.com이면 자동으로 해당 slug 랜딩을 보여주기
+
+각 랜딩에는: 히어로(제목/요약/이미지), 주요 가치 3~5개, 갤러리/스크린샷, FAQ, CTA(하위 프로젝트 링크)
+
+B. 관리자(Admin)
+
+/admin 대시보드
+
+CRUD:
+
+랜딩 관리(Landings): 생성/수정/삭제, 노출여부, 로테이션 순서, slug, 서브도메인 매핑, 대표 이미지, 요약/상세 내용
+
+프로젝트 관리(Projects): 독립 프로젝트 목록(예: dewdew_list 등) CRUD, 연결 랜딩 지정, URL, 상태(준비중/운영중)
+
+피드백 관리(Feedback): 방문자 문의/피드백 수집 및 상태 처리
+
+공지/배너(Announcement/Banner): 홈 상단 배너/공지 텍스트 운영
+
+사이트 설정(SiteSettings): 기본 메타, 로고, OG 이미지, 푸터 텍스트, SNS 링크
+
+Admin에서 수정하면 퍼블릭 화면에 즉시 반영(캐시 최소화)
+
+➕ 추가 기능(Phase 2)
+
+간단 통계(페이지뷰/클릭/CTA 전환): SQLite에 집계 테이블로 저장
+
+다국어(i18n): en/ko/es-mx
+
+A/B 테스트(랜딩 순서/카피 테스트)
+
+3) 라우팅/도메인 설계(중요)
+
+기본은 Path 기반: dewdew.com/{slug}
+
+Host 기반(서브도메인)도 지원:
+
+요청 Host가 ktown.dewdew.com 이면 slug=ktown으로 처리
+
+로컬/개발 환경에서는 ?host=ktown 같은 디버그 옵션도 제공 가능
+
+“첫 홈에서 30초 로테이션”은 홈(/)에서만 작동하며, 랜딩 상세로 들어가면 로테이션 없음(옵션 토글로 켤 수는 있음).
+
+4) 데이터 모델(SQLite + Prisma)
+테이블
+
+Landing
+
+id, title, slug (unique), subdomain(optional unique), summary, content (markdown 가능), heroImageUrl
+
+isActive(boolean), rotationOrder(int), updatedAt, createdAt
+
+LandingSection (선택: 구조화 원할 때)
+
+id, landingId, type(hero/features/faq/gallery/cta), title, body, sortOrder, jsonData
+
+Project
+
+id, name, slug, url, description, status(enum: draft/live), landingId(optional), sortOrder
+
+Feedback
+
+id, name(optional), email(optional), message, status(open/in_progress/done), createdAt
+
+Announcement
+
+id, title, body, isPublished, startsAt, endsAt, createdAt
+
+SiteSetting
+
+key(unique), value(text/json), updatedAt
+
+AdminUser
+
+id, email(unique), passwordHash, role(admin), createdAt, lastLoginAt
+
+시드(초기 데이터)
+
+랜딩 6개 자동 생성(기본 템플릿 데이터 포함)
+
+admin 계정 1개 생성(환경변수로 이메일/비밀번호 주입)
+
+5) UI/디자인 요구사항(최신 + 직관)
+
+메인 홈: “프리미엄 랜딩 템플릿” 느낌(큰 타이포, 카드, 부드러운 애니메이션)
+
+모바일 우선 + 데스크탑 확장
+
+디자인 변경이 쉬운 구조:
+
+styles/tokens.css에 CSS 변수로 색/라운드/그림자 관리
+
+components/app/에 wrapper 컴포넌트(AppButton/AppCard/AppSection 등) 제공
+
+랜딩 콘텐츠는 Markdown/리치텍스트를 지원하되, 처음은 Markdown으로 단순하게 시작
+
+6) 로테이션(30초마다 다른 랜딩 로드) 구현 요구
+
+홈에서 30초 interval로 active 랜딩을 순환
+
+랜딩 목록은 Admin에서 rotationOrder로 정렬, isActive=true만 포함
+
+사용자가 다음/이전/도트 클릭 등으로 수동 조작 시:
+
+자동 로테이션 pause
+
+UI에 “Auto” 토글 버튼 제공(재생/정지)
+
+전환 시 URL도 함께 바뀌게(“로드” 의미를 살리기 위해):
+
+기본 모드: 홈 내에서 카드만 바뀌는 것이 아니라, 실제로 라우트 이동하도록 구현
+
+예: /에서 30초 후 /ktown, 다음은 /comcleaners …
+
+단, “메인 홈 느낌”을 유지하려면 /에서 섹션만 바꾸는 모드도 옵션으로 제공(설정키로 토글)
+
+7) Admin 기능 상세 요구(필수)
+
+랜딩 편집:
+
+제목/요약/본문/CTA/대표이미지 업로드
+
+활성화/비활성화
+
+로테이션 순서 drag&drop 또는 up/down 버튼
+
+subdomain 필드(예: ktown) + slug(예: ktown) 관리
+
+프로젝트 관리:
+
+프로젝트 URL 등록(예: dewdew_list 링크)
+
+랜딩과 연결(어떤 랜딩에 노출할지)
+
+피드백:
+
+상태 변경 + 메모(선택)
+
+공지:
+
+홈 상단 배너로 노출 가능
+
+사이트 설정:
+
+로고/OG 이미지 업로드
+
+푸터 텍스트, 연락처 링크, SNS 링크
+
+8) 보안/운영 필수
+
+/admin 라우트 접근 보호(세션/쿠키)
+
+입력 검증(zod)
+
+파일 업로드 크기 제한
+
+에러 로깅(콘솔 + UI toast)
+
+README에 운영 방법을 문서화:
+
+.env.example
+
+DB 초기화/마이그레이션/시드
+
+Admin 로그인 방법
+
+“서브도메인 연결 시 필요한 설정(개념 설명)” 섹션
+
+9) 구현 순서(이 순서로 진행 + 단계마다 실행 가능 상태 유지)
+
+Next.js + Tailwind + shadcn + 기본 레이아웃
+
+Prisma + SQLite 스키마 + seed(6 landing + admin)
+
+퍼블릭: / + /{slug} 랜딩 렌더링
+
+Host 기반 라우팅(서브도메인 → slug 매핑)
+
+로테이션(30초) + 수동 제어 + 자동재생 토글
+
+Admin: 로그인 + 랜딩 CRUD + 이미지 업로드
+
+Admin: 프로젝트 CRUD + 랜딩 연결
+
+피드백/공지/사이트설정 CRUD
+
+마무리: 디자인 토큰/Wrapper 정리 + README
+
+10) 최종 산출물(반드시)
+
+작동하는 dewdew-hub 코드 전체
+
+Admin에서 랜딩 6개 CRUD 가능
+
+30초 로테이션 + 수동 제어 + 자동재생 토글
+
+Path 기반과 Host 기반 모두 동작
+
+README 완성(운영/배포/설정/확장 포인트 포함)
+
+지금 바로 위 요구사항대로 코드를 생성하고 구현하라.
