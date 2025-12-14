@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -174,7 +176,9 @@ export default function LandingPage() {
         <section className="py-16 md:py-24 bg-muted/50" data-testid="section-content">
           <div className="max-w-3xl mx-auto px-4 md:px-6">
             <div className="prose prose-lg dark:prose-invert max-w-none">
-              {landing.content}
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {landing.content}
+              </ReactMarkdown>
             </div>
           </div>
         </section>
