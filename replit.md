@@ -83,3 +83,57 @@ shared/          # Shared code between client/server
 - **@replit/vite-plugin-runtime-error-modal**: Error overlay in development
 - **@replit/vite-plugin-cartographer**: Replit code navigation
 - **@replit/vite-plugin-dev-banner**: Development environment indicator
+
+## Routes
+
+### Public Routes
+- `/` - Home page with auto-rotating carousel (30 second intervals)
+- `/:slug` - Individual landing pages (e.g., /ktown, /comcleaners, /music, /tech, /culinary, /strategy)
+
+### Admin Routes (Protected)
+- `/admin/login` - Admin login page
+- `/admin/landings` - Manage landing pages
+- `/admin/projects` - Manage projects
+- `/admin/feedback` - View user feedback
+- `/admin/announcements` - Manage announcements
+- `/admin/settings` - Site settings
+
+## API Endpoints
+
+### Public
+- `GET /api/landings` - Get active landings for carousel
+- `GET /api/landings/slug/:slug` - Get landing by slug
+- `GET /api/landings/:landingId/projects` - Get projects for a landing
+- `POST /api/feedback` - Submit feedback
+- `GET /api/announcements` - Get active announcements
+- `GET /api/settings` - Get site settings
+
+### Admin
+- `POST /api/admin/login` - Login
+- `POST /api/admin/logout` - Logout
+- `GET /api/admin/me` - Check auth status
+- `GET/POST/PATCH/DELETE /api/admin/landings` - CRUD for landings
+- `GET/POST/PATCH/DELETE /api/admin/projects` - CRUD for projects
+- `GET/PATCH/DELETE /api/admin/feedback` - Manage feedback
+- `GET/POST/PATCH/DELETE /api/admin/announcements` - CRUD for announcements
+- `POST /api/admin/settings` - Update site settings
+- `POST /api/admin/seed` - Initialize sample data
+
+## Development Commands
+- `npm run dev` - Start development server (frontend + backend on port 5000)
+- `npm run db:push` - Push schema changes to database
+- `npm run build` - Build for production
+
+## Admin Access
+Default admin credentials (created via seed endpoint):
+- Email: admin@dewdew.com
+- Password: admin123
+
+## Hero Images
+Generated images for each business model stored in `attached_assets/generated_images/`:
+- korean_town_business_district.png
+- commercial_cleaning_services.png
+- music_studio_production.png
+- tech_consulting_office.png
+- culinary_business_kitchen.png
+- business_consulting_boardroom.png
