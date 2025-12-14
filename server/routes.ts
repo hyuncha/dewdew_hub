@@ -341,15 +341,37 @@ export async function registerRoutes(
     }
   });
 
-  // Admin: Update site setting
+  // Admin: Get all site settings
+  app.get("/api/admin/settings", async (req, res) => {
+    if (!(req.session as any)?.adminId) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    try {
+      const settings = await storage.getSiteSettings();
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch settings" });
+    }
+  });
+
+  // Admin: Update site settings (batch)
   app.post("/api/admin/settings", async (req, res) => {
     if (!(req.session as any)?.adminId) {
       return res.status(401).json({ error: "Not authenticated" });
     }
     try {
-      const data = insertSiteSettingSchema.parse(req.body);
-      const setting = await storage.setSetting(data);
-      res.json(setting);
+      const { settings } = req.body;
+      if (Array.isArray(settings)) {
+        for (const s of settings) {
+          const validated = insertSiteSettingSchema.parse(s);
+          await storage.setSetting(validated);
+        }
+        res.json({ success: true });
+      } else {
+        const data = insertSiteSettingSchema.parse(req.body);
+        const setting = await storage.setSetting(data);
+        res.json(setting);
+      }
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: error.errors });

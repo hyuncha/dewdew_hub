@@ -9,10 +9,12 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { LayoutDashboard, FileText, FolderOpen, MessageSquare, Bell, Settings, Plus, Pencil, Trash2, LogOut } from "lucide-react";
-import type { Landing, Project, Feedback, Announcement } from "@shared/schema";
+import { LayoutDashboard, FileText, FolderOpen, MessageSquare, Bell, Settings, Plus, Pencil, Trash2, LogOut, ExternalLink } from "lucide-react";
+import type { Landing, Project, Feedback, Announcement, SiteSetting } from "@shared/schema";
 
 const menuItems = [
   { id: "landings", label: "Landings", icon: FileText },
@@ -241,138 +243,624 @@ function LandingsSection() {
 }
 
 function ProjectsSection() {
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedLandingId, setSelectedLandingId] = useState<string>("");
+  const [selectedStatus, setSelectedStatus] = useState<string>("active");
+  const { toast } = useToast();
+
   const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ["/api/admin/projects"],
   });
+
+  const { data: landings = [] } = useQuery<Landing[]>({
+    queryKey: ["/api/admin/landings"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", "/api/admin/projects", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/projects"] });
+      toast({ title: "Project created" });
+      setIsDialogOpen(false);
+      setSelectedLandingId("");
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest("PATCH", `/api/admin/projects/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/projects"] });
+      toast({ title: "Project updated" });
+      setIsDialogOpen(false);
+      setEditingProject(null);
+      setSelectedLandingId("");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/projects/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/projects"] });
+      toast({ title: "Project deleted" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data = {
+      name: formData.get("name"),
+      slug: formData.get("slug"),
+      url: formData.get("url") || null,
+      description: formData.get("description") || null,
+      status: selectedStatus,
+      landingId: selectedLandingId && selectedLandingId !== "none" ? selectedLandingId : null,
+      sortOrder: parseInt(formData.get("sortOrder") as string) || 0,
+    };
+
+    if (editingProject) {
+      updateMutation.mutate({ id: editingProject.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const openEditDialog = (project: Project) => {
+    setEditingProject(project);
+    setSelectedLandingId(project.landingId || "");
+    setSelectedStatus(project.status);
+    setIsDialogOpen(true);
+  };
+
+  const openAddDialog = () => {
+    setEditingProject(null);
+    setSelectedLandingId("");
+    setSelectedStatus("active");
+    setIsDialogOpen(true);
+  };
+
+  const getLandingName = (landingId: string | null) => {
+    if (!landingId) return "-";
+    const landing = landings.find(l => l.id === landingId);
+    return landing?.title || "-";
+  };
 
   return (
     <div>
       <div className="flex items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-bold">Projects</h1>
-        <Button data-testid="button-add-project">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Project
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openAddDialog} data-testid="button-add-project">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Project
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{editingProject ? "Edit Project" : "Add Project"}</DialogTitle>
+              <DialogDescription>Fill in the project details below.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Name</Label>
+                <Input id="name" name="name" defaultValue={editingProject?.name || ""} required data-testid="input-project-name" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="slug">Slug</Label>
+                <Input id="slug" name="slug" defaultValue={editingProject?.slug || ""} required data-testid="input-project-slug" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="url">URL</Label>
+                <Input id="url" name="url" defaultValue={editingProject?.url || ""} data-testid="input-project-url" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea id="description" name="description" defaultValue={editingProject?.description || ""} data-testid="input-project-description" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="landing">Landing</Label>
+                <Select value={selectedLandingId} onValueChange={setSelectedLandingId}>
+                  <SelectTrigger data-testid="select-project-landing">
+                    <SelectValue placeholder="Select a landing (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    {landings.map((landing) => (
+                      <SelectItem key={landing.id} value={landing.id}>{landing.title}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                    <SelectTrigger data-testid="select-project-status">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="sortOrder">Sort Order</Label>
+                  <Input id="sortOrder" name="sortOrder" type="number" defaultValue={editingProject?.sortOrder || 0} data-testid="input-project-order" />
+                </div>
+              </div>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} data-testid="button-save-project">
+                {editingProject ? "Update" : "Create"}
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
-      <Card>
-        <CardContent className="pt-6">
-          {isLoading ? <div>Loading...</div> : projects.length === 0 ? <div className="text-muted-foreground">No projects yet.</div> : (
-            <Table>
-              <TableHeader>
+
+      {isLoading ? (
+        <div>Loading...</div>
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Landing</TableHead>
+                <TableHead>URL</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {projects.length === 0 ? (
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>URL</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">No projects yet.</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {projects.map((project) => (
-                  <TableRow key={project.id}>
-                    <TableCell>{project.name}</TableCell>
-                    <TableCell>{project.url}</TableCell>
-                    <TableCell>{project.status}</TableCell>
+              ) : (
+                projects.map((project) => (
+                  <TableRow key={project.id} data-testid={`row-project-${project.id}`}>
+                    <TableCell className="font-medium">{project.name}</TableCell>
+                    <TableCell>{getLandingName(project.landingId)}</TableCell>
+                    <TableCell>
+                      {project.url && (
+                        <a href={project.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary">
+                          <ExternalLink className="h-3 w-3" />
+                          Link
+                        </a>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={project.status === "active" ? "default" : "secondary"}>{project.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => openEditDialog(project)} data-testid={`button-edit-project-${project.id}`}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(project.id)} data-testid={`button-delete-project-${project.id}`}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
     </div>
   );
 }
 
 function FeedbackSection() {
+  const { toast } = useToast();
   const { data: feedback = [], isLoading } = useQuery<Feedback[]>({
     queryKey: ["/api/admin/feedback"],
   });
 
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) => apiRequest("PATCH", `/api/admin/feedback/${id}`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/feedback"] });
+      toast({ title: "Feedback status updated" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/feedback/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/feedback"] });
+      toast({ title: "Feedback deleted" });
+    },
+  });
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case "new": return "default";
+      case "reviewed": return "secondary";
+      case "resolved": return "outline";
+      default: return "secondary";
+    }
+  };
+
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">Feedback</h1>
-      <Card>
-        <CardContent className="pt-6">
-          {isLoading ? <div>Loading...</div> : feedback.length === 0 ? <div className="text-muted-foreground">No feedback yet.</div> : (
-            <Table>
-              <TableHeader>
+      {isLoading ? (
+        <div>Loading...</div>
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Message</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {feedback.length === 0 ? (
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Message</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">No feedback yet.</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {feedback.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.name}</TableCell>
+              ) : (
+                feedback.map((item) => (
+                  <TableRow key={item.id} data-testid={`row-feedback-${item.id}`}>
+                    <TableCell className="font-medium">{item.name}</TableCell>
                     <TableCell>{item.email}</TableCell>
-                    <TableCell className="max-w-xs truncate">{item.message}</TableCell>
-                    <TableCell>{item.status}</TableCell>
+                    <TableCell className="max-w-xs truncate" title={item.message}>{item.message}</TableCell>
+                    <TableCell>
+                      <Select
+                        value={item.status}
+                        onValueChange={(value) => updateStatusMutation.mutate({ id: item.id, status: value })}
+                      >
+                        <SelectTrigger className="w-28" data-testid={`select-status-${item.id}`}>
+                          <Badge variant={getStatusBadgeVariant(item.status)}>{item.status}</Badge>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="new">new</SelectItem>
+                          <SelectItem value="reviewed">reviewed</SelectItem>
+                          <SelectItem value="resolved">resolved</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(item.id)} data-testid={`button-delete-feedback-${item.id}`}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
     </div>
   );
 }
 
 function AnnouncementsSection() {
+  const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { toast } = useToast();
+
   const { data: announcements = [], isLoading } = useQuery<Announcement[]>({
     queryKey: ["/api/admin/announcements"],
   });
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", "/api/admin/announcements", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/announcements"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/announcements"] });
+      toast({ title: "Announcement created" });
+      setIsDialogOpen(false);
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest("PATCH", `/api/admin/announcements/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/announcements"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/announcements"] });
+      toast({ title: "Announcement updated" });
+      setIsDialogOpen(false);
+      setEditingAnnouncement(null);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/announcements/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/announcements"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/announcements"] });
+      toast({ title: "Announcement deleted" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data = {
+      title: formData.get("title"),
+      body: formData.get("body"),
+      isPublished: formData.get("isPublished") === "on",
+    };
+
+    if (editingAnnouncement) {
+      updateMutation.mutate({ id: editingAnnouncement.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
 
   return (
     <div>
       <div className="flex items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-bold">Announcements</h1>
-        <Button data-testid="button-add-announcement">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Announcement
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={() => setEditingAnnouncement(null)} data-testid="button-add-announcement">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Announcement
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{editingAnnouncement ? "Edit Announcement" : "Add Announcement"}</DialogTitle>
+              <DialogDescription>Create announcements to display on your site.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="title">Title</Label>
+                <Input id="title" name="title" defaultValue={editingAnnouncement?.title || ""} required data-testid="input-announcement-title" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="body">Body</Label>
+                <Textarea id="body" name="body" defaultValue={editingAnnouncement?.body || ""} required data-testid="input-announcement-body" />
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch id="isPublished" name="isPublished" defaultChecked={editingAnnouncement?.isPublished ?? false} data-testid="switch-published" />
+                <Label htmlFor="isPublished">Published</Label>
+              </div>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} data-testid="button-save-announcement">
+                {editingAnnouncement ? "Update" : "Create"}
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
-      <Card>
-        <CardContent className="pt-6">
-          {isLoading ? <div>Loading...</div> : announcements.length === 0 ? <div className="text-muted-foreground">No announcements yet.</div> : (
-            <Table>
-              <TableHeader>
+
+      {isLoading ? (
+        <div>Loading...</div>
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Body</TableHead>
+                <TableHead>Published</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {announcements.length === 0 ? (
                 <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Published</TableHead>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">No announcements yet.</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {announcements.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.title}</TableCell>
-                    <TableCell>{item.isPublished ? "Yes" : "No"}</TableCell>
+              ) : (
+                announcements.map((item) => (
+                  <TableRow key={item.id} data-testid={`row-announcement-${item.id}`}>
+                    <TableCell className="font-medium">{item.title}</TableCell>
+                    <TableCell className="max-w-xs truncate">{item.body}</TableCell>
+                    <TableCell>
+                      <Badge variant={item.isPublished ? "default" : "secondary"}>
+                        {item.isPublished ? "Published" : "Draft"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => { setEditingAnnouncement(item); setIsDialogOpen(true); }} data-testid={`button-edit-announcement-${item.id}`}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(item.id)} data-testid={`button-delete-announcement-${item.id}`}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
     </div>
   );
 }
 
 function SettingsSection() {
+  const { toast } = useToast();
+  const [settings, setSettings] = useState<Record<string, string>>({
+    siteName: "",
+    siteDescription: "",
+    footerText: "",
+    twitterUrl: "",
+    facebookUrl: "",
+    instagramUrl: "",
+    linkedinUrl: "",
+    metaTitle: "",
+    metaDescription: "",
+  });
+
+  const { data: savedSettings = [], isLoading } = useQuery<SiteSetting[]>({
+    queryKey: ["/api/admin/settings"],
+  });
+
+  useEffect(() => {
+    if (savedSettings.length > 0) {
+      const settingsMap: Record<string, string> = {};
+      savedSettings.forEach(s => {
+        settingsMap[s.key] = s.value;
+      });
+      setSettings(prev => ({ ...prev, ...settingsMap }));
+    }
+  }, [savedSettings]);
+
+  const saveMutation = useMutation({
+    mutationFn: (data: { key: string; value: string }[]) => apiRequest("POST", "/api/admin/settings", { settings: data }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({ title: "Settings saved" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const settingsArray = Object.entries(settings).map(([key, value]) => ({ key, value }));
+    saveMutation.mutate(settingsArray);
+  };
+
+  const updateSetting = (key: string, value: string) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+  };
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">Settings</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>Site Settings</CardTitle>
-          <CardDescription>Configure your site settings here.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Settings management coming soon.</p>
-        </CardContent>
-      </Card>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>General</CardTitle>
+            <CardDescription>Basic site information</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="siteName">Site Name</Label>
+              <Input
+                id="siteName"
+                value={settings.siteName}
+                onChange={(e) => updateSetting("siteName", e.target.value)}
+                placeholder="dewdew-hub"
+                data-testid="input-site-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="siteDescription">Site Description</Label>
+              <Textarea
+                id="siteDescription"
+                value={settings.siteDescription}
+                onChange={(e) => updateSetting("siteDescription", e.target.value)}
+                placeholder="A multi-business hub platform"
+                data-testid="input-site-description"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="footerText">Footer Text</Label>
+              <Input
+                id="footerText"
+                value={settings.footerText}
+                onChange={(e) => updateSetting("footerText", e.target.value)}
+                placeholder="2024 dewdew. All rights reserved."
+                data-testid="input-footer-text"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Social Links</CardTitle>
+            <CardDescription>Your social media profiles</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="twitterUrl">Twitter/X URL</Label>
+                <Input
+                  id="twitterUrl"
+                  value={settings.twitterUrl}
+                  onChange={(e) => updateSetting("twitterUrl", e.target.value)}
+                  placeholder="https://twitter.com/yourhandle"
+                  data-testid="input-twitter-url"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="facebookUrl">Facebook URL</Label>
+                <Input
+                  id="facebookUrl"
+                  value={settings.facebookUrl}
+                  onChange={(e) => updateSetting("facebookUrl", e.target.value)}
+                  placeholder="https://facebook.com/yourpage"
+                  data-testid="input-facebook-url"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="instagramUrl">Instagram URL</Label>
+                <Input
+                  id="instagramUrl"
+                  value={settings.instagramUrl}
+                  onChange={(e) => updateSetting("instagramUrl", e.target.value)}
+                  placeholder="https://instagram.com/yourprofile"
+                  data-testid="input-instagram-url"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="linkedinUrl">LinkedIn URL</Label>
+                <Input
+                  id="linkedinUrl"
+                  value={settings.linkedinUrl}
+                  onChange={(e) => updateSetting("linkedinUrl", e.target.value)}
+                  placeholder="https://linkedin.com/company/yourcompany"
+                  data-testid="input-linkedin-url"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>SEO</CardTitle>
+            <CardDescription>Search engine optimization settings</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="metaTitle">Meta Title</Label>
+              <Input
+                id="metaTitle"
+                value={settings.metaTitle}
+                onChange={(e) => updateSetting("metaTitle", e.target.value)}
+                placeholder="dewdew-hub | Multi-Business Platform"
+                data-testid="input-meta-title"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="metaDescription">Meta Description</Label>
+              <Textarea
+                id="metaDescription"
+                value={settings.metaDescription}
+                onChange={(e) => updateSetting("metaDescription", e.target.value)}
+                placeholder="Discover our diverse range of business solutions..."
+                data-testid="input-meta-description"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Button type="submit" disabled={saveMutation.isPending} data-testid="button-save-settings">
+          {saveMutation.isPending ? "Saving..." : "Save Settings"}
+        </Button>
+      </form>
     </div>
   );
 }
