@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertLandingSchema, insertProjectSchema, insertFeedbackSchema, insertAnnouncementSchema, insertSiteSettingSchema } from "@shared/schema";
+import { insertLandingSchema, insertProjectSchema, insertFeedbackSchema, insertAnnouncementSchema, insertSiteSettingSchema, insertAnalyticsEventSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto from "crypto";
 
@@ -377,6 +377,36 @@ export async function registerRoutes(
         return res.status(400).json({ error: error.errors });
       }
       res.status(500).json({ error: "Failed to update setting" });
+    }
+  });
+
+  // ============ ANALYTICS ROUTES ============
+
+  // Track analytics event (public)
+  app.post("/api/analytics/track", async (req, res) => {
+    try {
+      const data = insertAnalyticsEventSchema.parse(req.body);
+      await storage.createAnalyticsEvent(data);
+      res.json({ success: true });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to track event" });
+    }
+  });
+
+  // Admin: Get analytics summary
+  app.get("/api/admin/analytics", async (req, res) => {
+    if (!(req.session as any)?.adminId) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    try {
+      const days = parseInt(req.query.days as string) || 30;
+      const summary = await storage.getAnalyticsSummary(days);
+      res.json(summary);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
 

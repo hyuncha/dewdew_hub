@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, asc, desc } from "drizzle-orm";
+import { eq, asc, desc, sql, and, gte } from "drizzle-orm";
 import {
   type Landing, type InsertLanding, landings,
   type Project, type InsertProject, projects,
@@ -7,6 +7,7 @@ import {
   type Announcement, type InsertAnnouncement, announcements,
   type SiteSetting, type InsertSiteSetting, siteSettings,
   type AdminUser, type InsertAdminUser, adminUsers,
+  type AnalyticsEvent, type InsertAnalyticsEvent, analyticsEvents,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -51,6 +52,15 @@ export interface IStorage {
   getAdminByEmail(email: string): Promise<AdminUser | undefined>;
   createAdminUser(user: InsertAdminUser): Promise<AdminUser>;
   updateAdminLastLogin(id: string): Promise<void>;
+
+  // Analytics
+  createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent>;
+  getAnalyticsSummary(days: number): Promise<{
+    pageViews: number;
+    ctaClicks: number;
+    byLanding: { slug: string; pageViews: number; ctaClicks: number }[];
+    recentEvents: AnalyticsEvent[];
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -210,6 +220,42 @@ export class DatabaseStorage implements IStorage {
 
   async updateAdminLastLogin(id: string): Promise<void> {
     await db.update(adminUsers).set({ lastLoginAt: new Date() }).where(eq(adminUsers.id, id));
+  }
+
+  // Analytics
+  async createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const [created] = await db.insert(analyticsEvents).values(event).returning();
+    return created;
+  }
+
+  async getAnalyticsSummary(days: number): Promise<{
+    pageViews: number;
+    ctaClicks: number;
+    byLanding: { slug: string; pageViews: number; ctaClicks: number }[];
+    recentEvents: AnalyticsEvent[];
+  }> {
+    const since = new Date();
+    since.setDate(since.getDate() - days);
+
+    const events = await db.select().from(analyticsEvents).where(gte(analyticsEvents.createdAt, since));
+    
+    const pageViews = events.filter(e => e.eventType === 'page_view').length;
+    const ctaClicks = events.filter(e => e.eventType === 'cta_click').length;
+
+    const byLandingMap = new Map<string, { pageViews: number; ctaClicks: number }>();
+    for (const event of events) {
+      if (event.landingSlug) {
+        const existing = byLandingMap.get(event.landingSlug) || { pageViews: 0, ctaClicks: 0 };
+        if (event.eventType === 'page_view') existing.pageViews++;
+        if (event.eventType === 'cta_click') existing.ctaClicks++;
+        byLandingMap.set(event.landingSlug, existing);
+      }
+    }
+    
+    const byLanding = Array.from(byLandingMap.entries()).map(([slug, data]) => ({ slug, ...data }));
+    const recentEvents = events.slice(-50).reverse();
+
+    return { pageViews, ctaClicks, byLanding, recentEvents };
   }
 }
 

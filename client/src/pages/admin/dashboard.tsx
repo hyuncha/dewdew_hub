@@ -13,10 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { LayoutDashboard, FileText, FolderOpen, MessageSquare, Bell, Settings, Plus, Pencil, Trash2, LogOut, ExternalLink } from "lucide-react";
-import type { Landing, Project, Feedback, Announcement, SiteSetting } from "@shared/schema";
+import { LayoutDashboard, FileText, FolderOpen, MessageSquare, Bell, Settings, Plus, Pencil, Trash2, LogOut, ExternalLink, BarChart3, Eye, MousePointer } from "lucide-react";
+import type { Landing, Project, Feedback, Announcement, SiteSetting, AnalyticsEvent } from "@shared/schema";
 
 const menuItems = [
+  { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "landings", label: "Landings", icon: FileText },
   { id: "projects", label: "Projects", icon: FolderOpen },
   { id: "feedback", label: "Feedback", icon: MessageSquare },
@@ -85,6 +86,7 @@ export default function AdminDashboard() {
         </aside>
 
         <main className="flex-1 p-6">
+          {section === "analytics" && <AnalyticsSection />}
           {section === "landings" && <LandingsSection />}
           {section === "projects" && <ProjectsSection />}
           {section === "feedback" && <FeedbackSection />}
@@ -92,6 +94,157 @@ export default function AdminDashboard() {
           {section === "settings" && <SettingsSection />}
         </main>
       </div>
+    </div>
+  );
+}
+
+interface AnalyticsSummary {
+  pageViews: number;
+  ctaClicks: number;
+  byLanding: { slug: string; pageViews: number; ctaClicks: number }[];
+  recentEvents: AnalyticsEvent[];
+}
+
+function AnalyticsSection() {
+  const [days, setDays] = useState("30");
+  
+  const { data: analytics, isLoading } = useQuery<AnalyticsSummary>({
+    queryKey: ["/api/admin/analytics", days],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/analytics?days=${days}`, { credentials: "include" });
+      return res.json();
+    },
+  });
+
+  const conversionRate = analytics && analytics.pageViews > 0 
+    ? ((analytics.ctaClicks / analytics.pageViews) * 100).toFixed(1) 
+    : "0";
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-bold">Analytics</h1>
+        <Select value={days} onValueChange={setDays}>
+          <SelectTrigger className="w-40" data-testid="select-days">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="7">Last 7 days</SelectItem>
+            <SelectItem value="30">Last 30 days</SelectItem>
+            <SelectItem value="90">Last 90 days</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isLoading ? (
+        <div>Loading...</div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <CardTitle className="text-sm font-medium">Page Views</CardTitle>
+                <Eye className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold" data-testid="stat-pageviews">{analytics?.pageViews || 0}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <CardTitle className="text-sm font-medium">CTA Clicks</CardTitle>
+                <MousePointer className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold" data-testid="stat-ctaclicks">{analytics?.ctaClicks || 0}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <CardTitle className="text-sm font-medium">Conversion Rate</CardTitle>
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold" data-testid="stat-conversion">{conversionRate}%</div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>By Landing Page</CardTitle>
+                <CardDescription>Performance breakdown by page</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Page</TableHead>
+                      <TableHead>Views</TableHead>
+                      <TableHead>CTA Clicks</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {analytics?.byLanding?.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center text-muted-foreground">No data yet</TableCell>
+                      </TableRow>
+                    ) : (
+                      analytics?.byLanding?.map((item) => (
+                        <TableRow key={item.slug} data-testid={`row-landing-${item.slug}`}>
+                          <TableCell className="font-medium">/{item.slug}</TableCell>
+                          <TableCell>{item.pageViews}</TableCell>
+                          <TableCell>{item.ctaClicks}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Events</CardTitle>
+                <CardDescription>Latest tracked events</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Page</TableHead>
+                      <TableHead>Time</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {analytics?.recentEvents?.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center text-muted-foreground">No events yet</TableCell>
+                      </TableRow>
+                    ) : (
+                      analytics?.recentEvents?.slice(0, 10).map((event) => (
+                        <TableRow key={event.id} data-testid={`row-event-${event.id}`}>
+                          <TableCell>
+                            <Badge variant={event.eventType === 'cta_click' ? 'default' : 'secondary'}>
+                              {event.eventType}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{event.landingSlug || '-'}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {event.createdAt ? new Date(event.createdAt).toLocaleString() : '-'}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }

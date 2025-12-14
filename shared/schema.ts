@@ -113,3 +113,23 @@ export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({
 });
 export type InsertSiteSetting = z.infer<typeof insertSiteSettingSchema>;
 export type SiteSetting = typeof siteSettings.$inferSelect;
+
+// Analytics Events table - tracks page views, clicks, and conversions
+export const analyticsEvents = pgTable("analytics_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventType: text("event_type").notNull(), // 'page_view', 'click', 'cta_click'
+  landingId: varchar("landing_id").references(() => landings.id),
+  landingSlug: text("landing_slug"),
+  projectId: varchar("project_id").references(() => projects.id),
+  sessionId: text("session_id"),
+  userAgent: text("user_agent"),
+  referrer: text("referrer"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAnalyticsEventSchema = createInsertSchema(analyticsEvents).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertAnalyticsEvent = z.infer<typeof insertAnalyticsEventSchema>;
+export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import ReactMarkdown from "react-markdown";
@@ -66,6 +67,28 @@ const faqsMap: Record<string, { question: string; answer: string }[]> = {
   ],
 };
 
+function trackEvent(eventType: string, landingSlug?: string, landingId?: string, projectId?: string) {
+  const sessionId = sessionStorage.getItem('sessionId') || (() => {
+    const id = Math.random().toString(36).substring(2);
+    sessionStorage.setItem('sessionId', id);
+    return id;
+  })();
+  
+  fetch('/api/analytics/track', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      eventType,
+      landingSlug,
+      landingId,
+      projectId,
+      sessionId,
+      userAgent: navigator.userAgent,
+      referrer: document.referrer,
+    }),
+  }).catch(() => {});
+}
+
 export default function LandingPage() {
   const { slug } = useParams<{ slug: string }>();
 
@@ -87,6 +110,18 @@ export default function LandingPage() {
     },
     enabled: !!landing?.id,
   });
+
+  useEffect(() => {
+    if (landing) {
+      trackEvent('page_view', landing.slug, landing.id);
+    }
+  }, [landing?.id, landing?.slug]);
+
+  const handleCtaClick = (projectId?: string) => {
+    if (landing) {
+      trackEvent('cta_click', landing.slug, landing.id, projectId);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -216,6 +251,7 @@ export default function LandingPage() {
                   href={project.url || "#"} 
                   target="_blank" 
                   rel="noopener noreferrer"
+                  onClick={() => handleCtaClick(project.id)}
                   data-testid={`button-project-${project.id}`}
                 >
                   <Button variant="secondary" size="lg">
@@ -224,7 +260,7 @@ export default function LandingPage() {
                 </a>
               ))
             ) : (
-              <Link href="/">
+              <Link href="/" onClick={() => handleCtaClick()}>
                 <Button variant="secondary" size="lg" data-testid="button-explore-more">
                   Explore More
                 </Button>
