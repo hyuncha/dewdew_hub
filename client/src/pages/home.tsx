@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import type { Landing } from "@shared/schema";
 
 import ktownImage from "@assets/generated_images/korean_town_business_district.png";
@@ -29,6 +30,7 @@ export default function Home() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const [progress, setProgress] = useState(0);
+  const { t } = useI18n();
 
   const { data: landings = [], isLoading } = useQuery<Landing[]>({
     queryKey: ["/api/landings"],
@@ -89,7 +91,7 @@ export default function Home() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" data-testid="loading-home">
-        <div className="animate-pulse text-muted-foreground">Loading...</div>
+        <div className="animate-pulse text-muted-foreground">{t.common.loading}</div>
       </div>
     );
   }
@@ -97,10 +99,10 @@ export default function Home() {
   if (landings.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 pt-16" data-testid="empty-home">
-        <h1 className="text-2xl font-bold">Welcome to dewdew</h1>
-        <p className="text-muted-foreground">No business landings available yet.</p>
+        <h1 className="text-2xl font-bold">{t.common.welcomeTitle}</h1>
+        <p className="text-muted-foreground">{t.common.noLandings}</p>
         <Button onClick={() => fetch("/api/admin/seed", { method: "POST", credentials: "include" }).then(() => window.location.reload())} data-testid="button-seed">
-          Initialize Sample Data
+          {t.common.initializeData}
         </Button>
       </div>
     );
@@ -148,7 +150,7 @@ export default function Home() {
               className="bg-white text-black hover:bg-white/90 border-white"
               data-testid="button-view-details"
             >
-              View Details
+              {t.home.exploreButton}
             </Button>
           </Link>
         </div>

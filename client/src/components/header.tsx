@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageSelector } from "@/components/language-selector";
 import { Settings } from "lucide-react";
 
 export function Header() {
@@ -15,6 +16,7 @@ export function Header() {
           </Link>
           
           <div className="flex items-center gap-2">
+            <LanguageSelector />
             <ThemeToggle />
             <Link href="/admin">
               <Button variant="ghost" size="icon" data-testid="button-admin">
