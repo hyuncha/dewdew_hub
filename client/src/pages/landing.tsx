@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ArrowLeft, Zap, Shield, Users, Star, Clock, Globe } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { SEO } from "@/components/seo";
 import type { Landing, Project } from "@shared/schema";
 
 import ktownImage from "@assets/generated_images/korean_town_business_district.png";
@@ -213,6 +214,12 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen pt-16">
+      <SEO 
+        title={landing.title}
+        description={landing.summary || undefined}
+        ogImage={heroImage}
+        canonicalUrl={`${window.location.origin}/${landing.slug}`}
+      />
       <section 
         className="relative min-h-[60vh] flex items-center justify-center"
         data-testid="section-hero"

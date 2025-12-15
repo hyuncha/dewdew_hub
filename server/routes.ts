@@ -13,6 +13,57 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // ============ SEO ROUTES ============
+
+  // Dynamic sitemap.xml generation
+  app.get("/sitemap.xml", async (req, res) => {
+    try {
+      const landings = await storage.getActiveLandings();
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const today = new Date().toISOString().split('T')[0];
+      
+      let sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${baseUrl}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>`;
+      
+      for (const landing of landings) {
+        const lastmod = landing.updatedAt ? new Date(landing.updatedAt).toISOString().split('T')[0] : today;
+        sitemap += `
+  <url>
+    <loc>${baseUrl}/${landing.slug}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+      }
+      
+      sitemap += `
+</urlset>`;
+      
+      res.set('Content-Type', 'application/xml');
+      res.send(sitemap);
+    } catch (error) {
+      res.status(500).send('Error generating sitemap');
+    }
+  });
+
+  // robots.txt
+  app.get("/robots.txt", (req, res) => {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const robotsTxt = `User-agent: *
+Allow: /
+
+Sitemap: ${baseUrl}/sitemap.xml`;
+    
+    res.set('Content-Type', 'text/plain');
+    res.send(robotsTxt);
+  });
+
   // ============ PUBLIC ROUTES ============
 
   // Get active landings for carousel

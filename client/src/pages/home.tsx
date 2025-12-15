@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { SEO } from "@/components/seo";
 import type { Landing } from "@shared/schema";
 
 import ktownImage from "@assets/generated_images/korean_town_business_district.png";
@@ -113,6 +114,11 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen pt-16">
+      <SEO 
+        title={t.home.heroTitle}
+        description={t.home.heroSubtitle}
+        canonicalUrl={window.location.origin}
+      />
       <div 
         className="relative min-h-[calc(100vh-4rem)] flex items-center justify-center overflow-hidden"
         role="region"
