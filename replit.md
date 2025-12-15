@@ -4,6 +4,13 @@
 
 dewdew-hub is a multi-business hub platform that serves as a top-level website for showcasing 6 different business models. The main domain (dewdew.com) displays a rotating carousel of business landing pages that auto-rotate every 30 seconds. Each business model has its own dedicated landing page accessible via path-based routing (e.g., /ktown, /comcleaners) with plans for subdomain support in production. An admin panel allows content management for landings, projects, feedback, announcements, and site settings.
 
+### Key Features
+- **Multi-language support (i18n)**: English, Korean, Spanish (Mexico) with language selector
+- **Analytics dashboard**: Page views, CTA clicks, and conversion tracking
+- **Dynamic SEO**: Auto-generated sitemap.xml, robots.txt, and dynamic meta tags
+- **Markdown support**: Rich content rendering for landing pages
+- **Admin dashboard**: Full CRUD for landings, projects, announcements, feedback, and settings
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -89,6 +96,8 @@ shared/          # Shared code between client/server
 ### Public Routes
 - `/` - Home page with auto-rotating carousel (30 second intervals)
 - `/:slug` - Individual landing pages (e.g., /ktown, /comcleaners, /music, /tech, /culinary, /strategy)
+- `/sitemap.xml` - Dynamic XML sitemap
+- `/robots.txt` - Robots file for search engines
 
 ### Admin Routes (Protected)
 - `/admin/login` - Admin login page
@@ -100,13 +109,18 @@ shared/          # Shared code between client/server
 
 ## API Endpoints
 
-### Public
+### SEO
+- `GET /sitemap.xml` - Dynamic XML sitemap with all active landing pages
+- `GET /robots.txt` - Robots.txt with sitemap reference
+
+### Public API
 - `GET /api/landings` - Get active landings for carousel
 - `GET /api/landings/slug/:slug` - Get landing by slug
 - `GET /api/landings/:landingId/projects` - Get projects for a landing
 - `POST /api/feedback` - Submit feedback
 - `GET /api/announcements` - Get active announcements
 - `GET /api/settings` - Get site settings
+- `POST /api/analytics/track` - Track page views and CTA clicks
 
 ### Admin
 - `POST /api/admin/login` - Login
